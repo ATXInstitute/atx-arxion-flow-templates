@@ -1,0 +1,141 @@
+{
+  "schema": "atxicode.flow-package/v1",
+  "exportedAt": "2026-12-19T16:23:02.076Z",
+  "generator": {
+    "app": "ATX Arxion",
+    "version": "1.3.0"
+  },
+  "meta": {
+    "author": "ATX Arxion team",
+    "summary": "Every night: passive security checks of a running site (headers, cookies, CORS, TLS, exposed files); alert the team on high findings, otherwise an all-clear report. Sites other than localhost must be verified in Settings > Scan targets.",
+    "category": "Security",
+    "tags": [
+      "dast",
+      "web",
+      "playwright"
+    ],
+    "version": "1.3.0",
+    "minAppVersion": "1.3.0",
+    "homepage": "https://atxinstitute.com/atx-code/templates/"
+  },
+  "flow": {
+    "schema": "atxicode.flow/v1",
+    "id": "web-scan",
+    "name": "Web security check",
+    "description": "Checks the site nightly and alerts only on high or critical findings.",
+    "triggers": [
+      {
+        "type": "schedule",
+        "cron": "0 3 * * *",
+        "tz": "Europe/Warsaw"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "nightly",
+        "type": "trigger.schedule",
+        "position": {
+          "x": 40,
+          "y": 40
+        },
+        "config": {
+          "advisoryEngine": "osv",
+          "catchUp": true,
+          "cron": "0 3 * * *",
+          "runWhen": "always",
+          "tz": "Europe/Warsaw"
+        }
+      },
+      {
+        "id": "network",
+        "type": "guardian.network",
+        "label": "Network: add your site",
+        "position": {
+          "x": 350,
+          "y": 230
+        },
+        "config": {
+          "allowHosts": []
+        }
+      },
+      {
+        "id": "web",
+        "type": "security.dast",
+        "label": "Web security scan",
+        "position": {
+          "x": 350,
+          "y": 40
+        },
+        "config": {
+          "engine": "builtin",
+          "minSeverity": "low",
+          "mode": "baseline",
+          "targetUrl": "http://localhost:3000",
+          "timeoutMinutes": 360
+        }
+      },
+      {
+        "id": "ok",
+        "type": "control.condition",
+        "label": "No serious issues?",
+        "position": {
+          "x": 660,
+          "y": 40
+        },
+        "config": {
+          "expression": "findings.high == 0 && findings.critical == 0"
+        }
+      },
+      {
+        "id": "report",
+        "type": "output.report",
+        "label": "Scan report",
+        "position": {
+          "x": 970,
+          "y": 40
+        },
+        "config": {
+          "format": "markdown"
+        }
+      },
+      {
+        "id": "alert",
+        "type": "output.notify",
+        "label": "Alert the team",
+        "position": {
+          "x": 970,
+          "y": 230
+        },
+        "config": {
+          "channel": "teams",
+          "message": "The nightly web scan found serious issues.",
+          "recipients": []
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "nightly.event",
+        "to": "web.in"
+      },
+      {
+        "from": "network.attach",
+        "to": "web.guards"
+      },
+      {
+        "from": "web.findings",
+        "to": "ok.in"
+      },
+      {
+        "from": "ok.true",
+        "to": "report.in"
+      },
+      {
+        "from": "ok.false",
+        "to": "alert.in"
+      }
+    ]
+  },
+  "prompts": {},
+  "checksum": "sha256:b675e75a647cd4f819ba860fe0c7e3f2ac0a52592ddd7a8f4585a93f03659753"
+}

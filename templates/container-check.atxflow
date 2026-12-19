@@ -1,0 +1,194 @@
+{
+  "schema": "atxicode.flow-package/v1",
+  "exportedAt": "2026-12-19T16:23:02.076Z",
+  "generator": {
+    "app": "ATX Arxion",
+    "version": "1.3.0"
+  },
+  "meta": {
+    "author": "ATX Arxion team",
+    "summary": "Before shipping an image: the configuration scan (Dockerfile, Kubernetes, Terraform, workflows) and the licence report, the tests, then the image is built on this computer with Docker or Podman.",
+    "category": "Release",
+    "version": "1.3.0",
+    "minAppVersion": "1.3.0",
+    "homepage": "https://atxinstitute.com/atx-code/templates/"
+  },
+  "flow": {
+    "schema": "atxicode.flow/v1",
+    "id": "container-check",
+    "name": "Container check",
+    "description": "Configuration and licences checked, tests green, image built.",
+    "triggers": [
+      {
+        "type": "manual"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "start",
+        "type": "trigger.manual",
+        "position": {
+          "x": 40,
+          "y": 40
+        },
+        "config": {}
+      },
+      {
+        "id": "iac",
+        "type": "security.iac",
+        "position": {
+          "x": 350,
+          "y": 40
+        },
+        "config": {
+          "engine": "builtin",
+          "minSeverity": "medium"
+        }
+      },
+      {
+        "id": "licenses",
+        "type": "security.licenses",
+        "position": {
+          "x": 350,
+          "y": 230
+        },
+        "config": {
+          "allow": [
+            "MIT",
+            "Apache-2.0",
+            "BSD-2-Clause",
+            "BSD-3-Clause",
+            "ISC",
+            "0BSD",
+            "Unlicense",
+            "CC0-1.0",
+            "Python-2.0",
+            "Zlib",
+            "BlueOak-1.0.0"
+          ],
+          "deny": [
+            "AGPL-*",
+            "GPL-*",
+            "SSPL-*",
+            "BUSL-*",
+            "Commons-Clause"
+          ],
+          "unknown": "low"
+        }
+      },
+      {
+        "id": "tests",
+        "type": "tool.test",
+        "label": "Tests (every module)",
+        "position": {
+          "x": 350,
+          "y": 420
+        },
+        "config": {
+          "command": "auto",
+          "coverage": [],
+          "installFirst": true,
+          "junit": [],
+          "modules": [],
+          "secrets": [],
+          "timeoutMinutes": 360,
+          "toolchain": "auto"
+        }
+      },
+      {
+        "id": "commands",
+        "type": "guardian.command",
+        "position": {
+          "x": 350,
+          "y": 610
+        },
+        "config": {
+          "extraDeny": []
+        }
+      },
+      {
+        "id": "green",
+        "type": "gate.quality",
+        "label": "Green and clean?",
+        "position": {
+          "x": 660,
+          "y": 40
+        },
+        "config": {
+          "noFewerTests": true,
+          "noNewFindings": true,
+          "requireTestsGreen": true
+        }
+      },
+      {
+        "id": "image",
+        "type": "tool.containerBuild",
+        "label": "Build the image",
+        "position": {
+          "x": 970,
+          "y": 40
+        },
+        "config": {
+          "buildArgs": [],
+          "context": ".",
+          "dockerfile": "Dockerfile",
+          "image": "{project}",
+          "network": "default",
+          "tag": "{commit}",
+          "timeoutMinutes": 30
+        }
+      },
+      {
+        "id": "report",
+        "type": "output.report",
+        "position": {
+          "x": 1280,
+          "y": 40
+        },
+        "config": {
+          "format": "markdown"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "start.event",
+        "to": "iac.in"
+      },
+      {
+        "from": "start.event",
+        "to": "licenses.in"
+      },
+      {
+        "from": "start.event",
+        "to": "tests.in"
+      },
+      {
+        "from": "commands.attach",
+        "to": "tests.guards"
+      },
+      {
+        "from": "iac.findings",
+        "to": "green.in"
+      },
+      {
+        "from": "tests.report",
+        "to": "green.in"
+      },
+      {
+        "from": "green.passed",
+        "to": "image.in"
+      },
+      {
+        "from": "image.image",
+        "to": "report.in"
+      },
+      {
+        "from": "licenses.findings",
+        "to": "report.in"
+      }
+    ]
+  },
+  "prompts": {},
+  "checksum": "sha256:24878052a6fd41b654c1f57c141a1666e8b3d9ed70739ffbe84ad224034493ef"
+}

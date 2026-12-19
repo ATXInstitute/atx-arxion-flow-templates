@@ -1,0 +1,178 @@
+{
+  "schema": "atxicode.flow-package/v1",
+  "exportedAt": "2026-12-19T16:23:02.076Z",
+  "generator": {
+    "app": "ATX Arxion",
+    "version": "1.3.0"
+  },
+  "meta": {
+    "author": "ATX Arxion team",
+    "summary": "Every working night: static analysis, secret scan and dependency audit; each new high or critical finding becomes an issue (once - an issue still open is not opened again). If a scan itself breaks, one issue says so.",
+    "category": "Delivery",
+    "version": "1.3.0",
+    "minAppVersion": "1.3.0",
+    "homepage": "https://atxinstitute.com/atx-code/templates/"
+  },
+  "flow": {
+    "schema": "atxicode.flow/v1",
+    "id": "scan-to-issues",
+    "name": "Nightly scan to issues",
+    "description": "Security findings land in the tracker, without duplicates.",
+    "triggers": [
+      {
+        "type": "schedule",
+        "cron": "30 2 * * 1-5",
+        "tz": "Europe/Warsaw"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "nightly",
+        "type": "trigger.schedule",
+        "label": "Working nights",
+        "position": {
+          "x": 40,
+          "y": 40
+        },
+        "config": {
+          "advisoryEngine": "osv",
+          "catchUp": true,
+          "cron": "30 2 * * 1-5",
+          "runWhen": "always",
+          "tz": "Europe/Warsaw"
+        }
+      },
+      {
+        "id": "sast",
+        "type": "security.sast",
+        "position": {
+          "x": 350,
+          "y": 40
+        },
+        "config": {
+          "engine": "semgrep",
+          "minSeverity": "high",
+          "scope": "all"
+        }
+      },
+      {
+        "id": "secrets",
+        "type": "security.secrets",
+        "position": {
+          "x": 350,
+          "y": 230
+        },
+        "config": {
+          "engine": "builtin",
+          "minSeverity": "medium",
+          "scope": "all"
+        }
+      },
+      {
+        "id": "deps",
+        "type": "security.dependencies",
+        "position": {
+          "x": 350,
+          "y": 420
+        },
+        "config": {
+          "engine": "osv",
+          "minSeverity": "high",
+          "scope": "all"
+        }
+      },
+      {
+        "id": "issues",
+        "type": "output.issueCreate",
+        "label": "Issue per finding",
+        "position": {
+          "x": 660,
+          "y": 40
+        },
+        "config": {
+          "labels": [
+            "security"
+          ],
+          "maxIssues": 10,
+          "minSeverity": "high",
+          "mode": "perFinding",
+          "secrets": [],
+          "tracker": "github"
+        }
+      },
+      {
+        "id": "oops",
+        "type": "control.onError",
+        "label": "A scan broke",
+        "position": {
+          "x": 660,
+          "y": 230
+        },
+        "config": {}
+      },
+      {
+        "id": "broken",
+        "type": "output.issueCreate",
+        "label": "Issue: scan broken",
+        "position": {
+          "x": 970,
+          "y": 40
+        },
+        "config": {
+          "labels": [
+            "security"
+          ],
+          "maxIssues": 10,
+          "minSeverity": "high",
+          "mode": "perFinding",
+          "secrets": [],
+          "tracker": "github"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "nightly.event",
+        "to": "sast.in"
+      },
+      {
+        "from": "nightly.event",
+        "to": "secrets.in"
+      },
+      {
+        "from": "nightly.event",
+        "to": "deps.in"
+      },
+      {
+        "from": "sast.findings",
+        "to": "issues.in"
+      },
+      {
+        "from": "secrets.findings",
+        "to": "issues.in"
+      },
+      {
+        "from": "deps.findings",
+        "to": "issues.in"
+      },
+      {
+        "from": "sast.findings",
+        "to": "oops.watch"
+      },
+      {
+        "from": "secrets.findings",
+        "to": "oops.watch"
+      },
+      {
+        "from": "deps.findings",
+        "to": "oops.watch"
+      },
+      {
+        "from": "oops.failure",
+        "to": "broken.in"
+      }
+    ]
+  },
+  "prompts": {},
+  "checksum": "sha256:d6b5a9dd294ac9a9096d9193ec3c6f7665074f67ef40a45605da38242729c9aa"
+}

@@ -1,0 +1,176 @@
+{
+  "schema": "atxicode.flow-package/v1",
+  "exportedAt": "2026-12-19T16:23:02.076Z",
+  "generator": {
+    "app": "ATX Arxion",
+    "version": "1.3.0"
+  },
+  "meta": {
+    "author": "ATX Arxion team",
+    "summary": "The version and the changelog go into the repository first: the next version is written to the version files and CHANGELOG.md, a pull request carries it, and once a person merges it the merge commit is tagged and the image built with that version. Evidence pack at the end.",
+    "category": "Release",
+    "version": "1.3.0",
+    "minAppVersion": "1.3.0",
+    "homepage": "https://atxinstitute.com/atx-code/templates/"
+  },
+  "flow": {
+    "schema": "atxicode.flow/v1",
+    "id": "release-with-changelog",
+    "name": "Release with changelog",
+    "description": "Version bump and changelog by pull request, then tag and image.",
+    "triggers": [
+      {
+        "type": "manual"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "start",
+        "type": "trigger.manual",
+        "position": {
+          "x": 40,
+          "y": 40
+        },
+        "config": {}
+      },
+      {
+        "id": "version",
+        "type": "tool.version",
+        "label": "Bump version & changelog",
+        "position": {
+          "x": 350,
+          "y": 40
+        },
+        "config": {
+          "changelog": "CHANGELOG.md",
+          "includeAll": false,
+          "initialVersion": "0.1.0",
+          "tagPrefix": "v",
+          "writeFiles": true
+        }
+      },
+      {
+        "id": "ok",
+        "type": "gate.approval",
+        "label": "Approve the bump",
+        "position": {
+          "x": 660,
+          "y": 40
+        },
+        "config": {
+          "approvers": [
+            "project-admins"
+          ],
+          "onTimeout": "reject",
+          "stage": "diff",
+          "timeoutHours": 24
+        }
+      },
+      {
+        "id": "pr",
+        "type": "output.pullRequest",
+        "position": {
+          "x": 970,
+          "y": 40
+        },
+        "config": {
+          "branch": "atxicode/release-{date}",
+          "draft": true,
+          "labels": [
+            "atxicode",
+            "release"
+          ],
+          "reviewers": []
+        }
+      },
+      {
+        "id": "merged",
+        "type": "gate.prMerged",
+        "label": "Wait for the merge",
+        "position": {
+          "x": 1280,
+          "y": 40
+        },
+        "config": {
+          "pollMinutes": 2,
+          "timeoutHours": 24
+        }
+      },
+      {
+        "id": "release",
+        "type": "output.release",
+        "position": {
+          "x": 1590,
+          "y": 40
+        },
+        "config": {
+          "draft": false,
+          "name": "{tag}",
+          "prerelease": "auto"
+        }
+      },
+      {
+        "id": "image",
+        "type": "tool.containerBuild",
+        "label": "Build the image",
+        "position": {
+          "x": 1900,
+          "y": 40
+        },
+        "config": {
+          "buildArgs": [],
+          "context": ".",
+          "dockerfile": "Dockerfile",
+          "image": "{project}",
+          "network": "default",
+          "tag": "{version}",
+          "timeoutMinutes": 30
+        }
+      },
+      {
+        "id": "evidence",
+        "type": "output.evidencePack",
+        "position": {
+          "x": 2210,
+          "y": 40
+        },
+        "config": {
+          "includeLogs": true,
+          "secrets": []
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "start.event",
+        "to": "version.in"
+      },
+      {
+        "from": "version.changes",
+        "to": "ok.in"
+      },
+      {
+        "from": "ok.approved",
+        "to": "pr.changes"
+      },
+      {
+        "from": "pr.url",
+        "to": "merged.in"
+      },
+      {
+        "from": "merged.merged",
+        "to": "release.in"
+      },
+      {
+        "from": "release.release",
+        "to": "image.in"
+      },
+      {
+        "from": "image.image",
+        "to": "evidence.in"
+      }
+    ]
+  },
+  "prompts": {},
+  "checksum": "sha256:27a204d23cce1e87134618510a1203a607222b5b7f840063a54d370939ac3d5a"
+}

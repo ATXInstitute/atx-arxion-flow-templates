@@ -1,0 +1,227 @@
+{
+  "schema": "atxicode.flow-package/v1",
+  "exportedAt": "2026-12-19T16:23:02.076Z",
+  "generator": {
+    "app": "ATX Arxion",
+    "version": "1.3.0"
+  },
+  "meta": {
+    "author": "ATX Arxion team",
+    "summary": "Tests green, the image built with the commit as tag, deployed to the dev cluster with Helm, and checked: when the health endpoint does not answer, Helm rolls back to the previous revision. Set the chart, context, namespace and URL.",
+    "category": "Deploy",
+    "version": "1.3.0",
+    "minAppVersion": "1.3.0",
+    "homepage": "https://atxinstitute.com/atx-code/templates/"
+  },
+  "flow": {
+    "schema": "atxicode.flow/v1",
+    "id": "deploy-dev",
+    "name": "Deploy to dev and check",
+    "description": "Green, built, deployed to dev, checked, rolled back when unhealthy.",
+    "triggers": [
+      {
+        "type": "manual"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "start",
+        "type": "trigger.manual",
+        "position": {
+          "x": 40,
+          "y": 40
+        },
+        "config": {}
+      },
+      {
+        "id": "tests",
+        "type": "tool.test",
+        "label": "Tests (every module)",
+        "position": {
+          "x": 350,
+          "y": 40
+        },
+        "config": {
+          "command": "auto",
+          "coverage": [],
+          "installFirst": true,
+          "junit": [],
+          "modules": [],
+          "secrets": [],
+          "timeoutMinutes": 360,
+          "toolchain": "auto"
+        }
+      },
+      {
+        "id": "commands",
+        "type": "guardian.command",
+        "position": {
+          "x": 350,
+          "y": 230
+        },
+        "config": {
+          "extraDeny": []
+        }
+      },
+      {
+        "id": "green",
+        "type": "gate.quality",
+        "label": "Tests green?",
+        "position": {
+          "x": 660,
+          "y": 40
+        },
+        "config": {
+          "noFewerTests": true,
+          "noNewFindings": true,
+          "requireTestsGreen": true
+        }
+      },
+      {
+        "id": "image",
+        "type": "tool.containerBuild",
+        "position": {
+          "x": 970,
+          "y": 40
+        },
+        "config": {
+          "buildArgs": [],
+          "context": ".",
+          "dockerfile": "Dockerfile",
+          "image": "{project}",
+          "network": "default",
+          "tag": "{commit}",
+          "timeoutMinutes": 30
+        }
+      },
+      {
+        "id": "deploy",
+        "type": "deploy.run",
+        "label": "Deploy to dev (set yours)",
+        "position": {
+          "x": 1280,
+          "y": 40
+        },
+        "config": {
+          "chart": "charts/app",
+          "environment": "dev",
+          "imageTagKey": "image.tag",
+          "kubeContext": "dev-cluster",
+          "method": "helm",
+          "namespace": "app-dev",
+          "release": "app",
+          "secrets": [],
+          "timeoutMinutes": 15,
+          "url": "https://app-dev.example.com/health",
+          "valuesFiles": [],
+          "waitFor": []
+        }
+      },
+      {
+        "id": "verify",
+        "type": "deploy.verify",
+        "position": {
+          "x": 1590,
+          "y": 40
+        },
+        "config": {
+          "expectStatus": 200,
+          "intervalSeconds": 10,
+          "rollback": true,
+          "timeoutMinutes": 5,
+          "urls": []
+        }
+      },
+      {
+        "id": "dev-hosts",
+        "type": "guardian.network",
+        "label": "Dev hosts",
+        "position": {
+          "x": 1590,
+          "y": 230
+        },
+        "config": {
+          "allowHosts": [
+            "*.example.com"
+          ]
+        }
+      },
+      {
+        "id": "oops",
+        "type": "control.onError",
+        "label": "Something failed",
+        "position": {
+          "x": 1900,
+          "y": 40
+        },
+        "config": {}
+      },
+      {
+        "id": "tell",
+        "type": "output.notify",
+        "label": "Tell the team",
+        "position": {
+          "x": 2210,
+          "y": 40
+        },
+        "config": {
+          "channel": "teams",
+          "message": "The dev deployment failed: see the run.",
+          "recipients": []
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "start.event",
+        "to": "tests.in"
+      },
+      {
+        "from": "commands.attach",
+        "to": "tests.guards"
+      },
+      {
+        "from": "commands.attach",
+        "to": "deploy.guards"
+      },
+      {
+        "from": "tests.report",
+        "to": "green.in"
+      },
+      {
+        "from": "green.passed",
+        "to": "image.in"
+      },
+      {
+        "from": "image.image",
+        "to": "deploy.in"
+      },
+      {
+        "from": "deploy.deployment",
+        "to": "verify.in"
+      },
+      {
+        "from": "dev-hosts.attach",
+        "to": "verify.guards"
+      },
+      {
+        "from": "image.image",
+        "to": "oops.watch"
+      },
+      {
+        "from": "deploy.deployment",
+        "to": "oops.watch"
+      },
+      {
+        "from": "verify.report",
+        "to": "oops.watch"
+      },
+      {
+        "from": "oops.failure",
+        "to": "tell.in"
+      }
+    ]
+  },
+  "prompts": {},
+  "checksum": "sha256:341e1e6f9a6028413375b07a4ae22659434211d8b8f9f42416c09d843d227a3e"
+}

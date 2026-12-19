@@ -1,0 +1,202 @@
+{
+  "schema": "atxicode.flow-package/v1",
+  "exportedAt": "2026-12-19T16:23:02.076Z",
+  "generator": {
+    "app": "ATX Arxion",
+    "version": "1.3.0"
+  },
+  "meta": {
+    "author": "ATX Arxion team",
+    "summary": "After a deployment: waits a few minutes, then checks the error rate in Prometheus and the error lines in Loki. When the error rate is above 1%, the team is told and an issue with the evidence is opened. Start it from a deploy flow with Call flow, or by hand.",
+    "category": "Operate",
+    "version": "1.3.0",
+    "minAppVersion": "1.3.0",
+    "homepage": "https://atxinstitute.com/atx-code/templates/"
+  },
+  "flow": {
+    "schema": "atxicode.flow/v1",
+    "id": "release-watch",
+    "name": "Watch a release",
+    "description": "Error rate and error logs after a release; alert and issue when red.",
+    "triggers": [
+      {
+        "type": "manual"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "start",
+        "type": "trigger.manual",
+        "position": {
+          "x": 40,
+          "y": 40
+        },
+        "config": {}
+      },
+      {
+        "id": "settle",
+        "type": "control.wait",
+        "label": "Let it settle",
+        "position": {
+          "x": 350,
+          "y": 40
+        },
+        "config": {
+          "minutes": 10
+        }
+      },
+      {
+        "id": "rate",
+        "type": "context.telemetry",
+        "label": "5xx rate (set yours)",
+        "position": {
+          "x": 660,
+          "y": 40
+        },
+        "config": {
+          "check": "above",
+          "maxLines": 100,
+          "minutes": 10,
+          "query": "sum(rate(http_requests_total{status=~\"5..\"}[5m])) / sum(rate(http_requests_total[5m]))",
+          "secrets": [],
+          "source": "prometheus",
+          "threshold": 0.01,
+          "url": "https://prometheus.example.com"
+        }
+      },
+      {
+        "id": "logs",
+        "type": "context.telemetry",
+        "label": "Error lines (set yours)",
+        "position": {
+          "x": 660,
+          "y": 230
+        },
+        "config": {
+          "check": "never",
+          "maxLines": 50,
+          "minutes": 10,
+          "query": "{app=\"app\"} |= \"ERROR\"",
+          "secrets": [],
+          "source": "loki",
+          "threshold": 0,
+          "url": "https://loki.example.com"
+        }
+      },
+      {
+        "id": "monitoring",
+        "type": "guardian.network",
+        "label": "Monitoring hosts",
+        "position": {
+          "x": 660,
+          "y": 420
+        },
+        "config": {
+          "allowHosts": [
+            "prometheus.example.com",
+            "loki.example.com"
+          ]
+        }
+      },
+      {
+        "id": "report",
+        "type": "output.report",
+        "position": {
+          "x": 970,
+          "y": 40
+        },
+        "config": {
+          "format": "markdown"
+        }
+      },
+      {
+        "id": "oops",
+        "type": "control.onError",
+        "label": "Release looks unhealthy",
+        "position": {
+          "x": 970,
+          "y": 230
+        },
+        "config": {}
+      },
+      {
+        "id": "tell",
+        "type": "output.notify",
+        "label": "Tell the team",
+        "position": {
+          "x": 1280,
+          "y": 40
+        },
+        "config": {
+          "channel": "teams",
+          "message": "The release looks unhealthy: error rate above 1%.",
+          "recipients": []
+        }
+      },
+      {
+        "id": "issue",
+        "type": "output.issueCreate",
+        "label": "Issue with the evidence",
+        "position": {
+          "x": 1280,
+          "y": 230
+        },
+        "config": {
+          "labels": [
+            "release",
+            "incident"
+          ],
+          "maxIssues": 10,
+          "minSeverity": "high",
+          "mode": "perFinding",
+          "secrets": [],
+          "tracker": "github"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "start.event",
+        "to": "settle.in"
+      },
+      {
+        "from": "settle.done",
+        "to": "rate.in"
+      },
+      {
+        "from": "settle.done",
+        "to": "logs.in"
+      },
+      {
+        "from": "monitoring.attach",
+        "to": "rate.guards"
+      },
+      {
+        "from": "monitoring.attach",
+        "to": "logs.guards"
+      },
+      {
+        "from": "rate.report",
+        "to": "report.in"
+      },
+      {
+        "from": "logs.report",
+        "to": "report.in"
+      },
+      {
+        "from": "rate.report",
+        "to": "oops.watch"
+      },
+      {
+        "from": "oops.failure",
+        "to": "tell.in"
+      },
+      {
+        "from": "oops.failure",
+        "to": "issue.in"
+      }
+    ]
+  },
+  "prompts": {},
+  "checksum": "sha256:5c5beaabad9c6745c60cb58f8e396847ade2f0f1c6c5391fb5f6f24854351475"
+}

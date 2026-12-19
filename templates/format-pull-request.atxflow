@@ -1,0 +1,144 @@
+{
+  "schema": "atxicode.flow-package/v1",
+  "exportedAt": "2026-12-19T16:23:02.076Z",
+  "generator": {
+    "app": "ATX Arxion",
+    "version": "1.3.0"
+  },
+  "meta": {
+    "author": "ATX Arxion team",
+    "summary": "Someone comments \"/atxicode format\" on a pull request: the formatters and linters the repository already uses run in fix mode and the result is pushed to the pull request. No AI needed.",
+    "category": "Quality",
+    "tags": [
+      "lint",
+      "format"
+    ],
+    "version": "1.3.0",
+    "minAppVersion": "1.3.0",
+    "homepage": "https://atxinstitute.com/atx-code/templates/"
+  },
+  "flow": {
+    "schema": "atxicode.flow/v1",
+    "id": "format-pull-request",
+    "name": "Format and lint fix",
+    "description": "Formatting and lint fixes on request, without review ping-pong.",
+    "triggers": [
+      {
+        "type": "git",
+        "events": [
+          "pull_request.command"
+        ],
+        "branches": [
+          "main"
+        ],
+        "paths": []
+      }
+    ],
+    "nodes": [
+      {
+        "id": "command",
+        "type": "trigger.git",
+        "label": "/atxicode format",
+        "position": {
+          "x": 40,
+          "y": 40
+        },
+        "config": {
+          "branches": [
+            "main"
+          ],
+          "command": "format",
+          "events": [
+            "pull_request.command"
+          ],
+          "paths": []
+        }
+      },
+      {
+        "id": "fix",
+        "type": "tool.autofix",
+        "position": {
+          "x": 350,
+          "y": 40
+        },
+        "config": {
+          "commands": [],
+          "detect": true,
+          "failOnRemaining": false,
+          "timeoutMinutes": 15
+        }
+      },
+      {
+        "id": "commands",
+        "type": "guardian.command",
+        "position": {
+          "x": 350,
+          "y": 230
+        },
+        "config": {
+          "extraDeny": []
+        }
+      },
+      {
+        "id": "quality",
+        "type": "gate.quality",
+        "position": {
+          "x": 660,
+          "y": 40
+        },
+        "config": {
+          "noFewerTests": true,
+          "noNewFindings": true,
+          "requireTestsGreen": false
+        }
+      },
+      {
+        "id": "push",
+        "type": "output.pushToPullRequest",
+        "position": {
+          "x": 970,
+          "y": 40
+        },
+        "config": {
+          "maxPushes": 5,
+          "message": "style(atxicode): formatting and lint fixes"
+        }
+      },
+      {
+        "id": "comment",
+        "type": "output.comment",
+        "position": {
+          "x": 1280,
+          "y": 40
+        },
+        "config": {
+          "target": "pullRequest"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "command.event",
+        "to": "fix.in"
+      },
+      {
+        "from": "commands.attach",
+        "to": "fix.guards"
+      },
+      {
+        "from": "fix.changes",
+        "to": "quality.in"
+      },
+      {
+        "from": "quality.passed",
+        "to": "push.changes"
+      },
+      {
+        "from": "push.commit",
+        "to": "comment.report"
+      }
+    ]
+  },
+  "prompts": {},
+  "checksum": "sha256:a7c63da2891593e05df404f5eb3cce6556c0abb48b863a180f36b37384d8f408"
+}

@@ -1,0 +1,160 @@
+{
+  "schema": "atxicode.flow-package/v1",
+  "exportedAt": "2026-12-19T16:23:02.076Z",
+  "generator": {
+    "app": "ATX Arxion",
+    "version": "1.3.0"
+  },
+  "meta": {
+    "author": "ATX Arxion team",
+    "summary": "Run build or lint, then the tests, in an isolated worktree; quality gate and a report. Runs today, no AI needed.",
+    "category": "Basics",
+    "tags": [
+      "build",
+      "test",
+      "no-ai"
+    ],
+    "version": "1.3.0",
+    "minAppVersion": "1.3.0",
+    "homepage": "https://atxinstitute.com/atx-code/templates/"
+  },
+  "flow": {
+    "schema": "atxicode.flow/v1",
+    "id": "build-and-test",
+    "name": "Build and test",
+    "description": "Checks that the default branch builds and its tests pass.",
+    "triggers": [
+      {
+        "type": "manual"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "start",
+        "type": "trigger.manual",
+        "position": {
+          "x": 40,
+          "y": 40
+        },
+        "config": {}
+      },
+      {
+        "id": "docs",
+        "type": "context.readDocs",
+        "position": {
+          "x": 350,
+          "y": 40
+        },
+        "config": {
+          "paths": [
+            "AGENTS.md",
+            "agent.md",
+            "README.md"
+          ]
+        }
+      },
+      {
+        "id": "build",
+        "type": "tool.build",
+        "position": {
+          "x": 660,
+          "y": 40
+        },
+        "config": {
+          "command": "auto",
+          "installFirst": true,
+          "modules": [],
+          "sarif": [],
+          "secrets": [],
+          "timeoutMinutes": 360,
+          "toolchain": "auto"
+        }
+      },
+      {
+        "id": "tests",
+        "type": "tool.test",
+        "position": {
+          "x": 970,
+          "y": 40
+        },
+        "config": {
+          "command": "auto",
+          "coverage": [],
+          "installFirst": true,
+          "junit": [],
+          "modules": [],
+          "secrets": [],
+          "timeoutMinutes": 360,
+          "toolchain": "auto"
+        }
+      },
+      {
+        "id": "commands",
+        "type": "guardian.command",
+        "position": {
+          "x": 660,
+          "y": 230
+        },
+        "config": {
+          "extraDeny": []
+        }
+      },
+      {
+        "id": "quality",
+        "type": "gate.quality",
+        "position": {
+          "x": 1280,
+          "y": 40
+        },
+        "config": {
+          "noFewerTests": true,
+          "noNewFindings": true,
+          "requireTestsGreen": true
+        }
+      },
+      {
+        "id": "report",
+        "type": "output.report",
+        "position": {
+          "x": 1590,
+          "y": 40
+        },
+        "config": {
+          "format": "markdown"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "start.event",
+        "to": "docs.in"
+      },
+      {
+        "from": "docs.text",
+        "to": "build.in"
+      },
+      {
+        "from": "build.findings",
+        "to": "tests.in"
+      },
+      {
+        "from": "commands.attach",
+        "to": "build.guards"
+      },
+      {
+        "from": "commands.attach",
+        "to": "tests.guards"
+      },
+      {
+        "from": "tests.report",
+        "to": "quality.in"
+      },
+      {
+        "from": "quality.passed",
+        "to": "report.in"
+      }
+    ]
+  },
+  "prompts": {},
+  "checksum": "sha256:1c75400a583f8c2062158d370dab7fa6f77f7c39866a6db58dc1b02571d726cf"
+}

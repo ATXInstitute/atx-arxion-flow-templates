@@ -1,0 +1,305 @@
+{
+  "schema": "atxicode.flow-package/v1",
+  "exportedAt": "2026-12-19T16:23:02.076Z",
+  "generator": {
+    "app": "ATX Arxion",
+    "version": "1.3.0"
+  },
+  "meta": {
+    "author": "ATX Arxion team",
+    "summary": "Production under change control: no deploy during a freeze, an evidence pack of the release, a ServiceNow change request with it attached and approved by change management, a release manager’s go, the Helm deploy, the health check (rolled back when unhealthy), and the change closed as successful - or unsuccessful, with the reason, when anything fails.",
+    "category": "Deploy",
+    "version": "1.3.0",
+    "minAppVersion": "1.3.0",
+    "homepage": "https://atxinstitute.com/atx-code/templates/"
+  },
+  "flow": {
+    "schema": "atxicode.flow/v1",
+    "id": "deploy-production",
+    "name": "Production deploy with change",
+    "description": "Freeze check, change request, approval, deploy, check, change closed.",
+    "triggers": [
+      {
+        "type": "manual"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "start",
+        "type": "trigger.manual",
+        "position": {
+          "x": 40,
+          "y": 40
+        },
+        "config": {}
+      },
+      {
+        "id": "freeze",
+        "type": "gate.freeze",
+        "label": "Not in a freeze?",
+        "position": {
+          "x": 350,
+          "y": 40
+        },
+        "config": {
+          "tz": "Europe/Berlin",
+          "windows": [
+            "Fri 16:00..Mon 06:00"
+          ]
+        }
+      },
+      {
+        "id": "evidence-before",
+        "type": "output.evidencePack",
+        "label": "Evidence for the change",
+        "position": {
+          "x": 660,
+          "y": 40
+        },
+        "config": {
+          "includeLogs": true,
+          "secrets": []
+        }
+      },
+      {
+        "id": "change",
+        "type": "gate.changeRequest",
+        "label": "Change request (set yours)",
+        "position": {
+          "x": 970,
+          "y": 40
+        },
+        "config": {
+          "assignmentGroup": "App Operations",
+          "backoutPlan": "Roll back to the previous release (helm rollback / redeploy the previous version).",
+          "configurationItem": "App",
+          "description": "Deployment of {version} by ATX Arxion flow {flow} (run {run}).",
+          "pollMinutes": 2,
+          "secrets": [],
+          "site": "https://example.service-now.com",
+          "timeoutHours": 8,
+          "type": "normal"
+        }
+      },
+      {
+        "id": "go",
+        "type": "gate.approval",
+        "label": "Release manager: go",
+        "position": {
+          "x": 1280,
+          "y": 40
+        },
+        "config": {
+          "approvers": [
+            "release-managers"
+          ],
+          "onTimeout": "reject",
+          "stage": "other",
+          "timeoutHours": 24
+        }
+      },
+      {
+        "id": "deploy",
+        "type": "deploy.run",
+        "label": "Deploy to production (set yours)",
+        "position": {
+          "x": 1590,
+          "y": 40
+        },
+        "config": {
+          "chart": "charts/app",
+          "environment": "production",
+          "imageTagKey": "image.tag",
+          "kubeContext": "prod-cluster",
+          "method": "helm",
+          "namespace": "app",
+          "release": "app",
+          "secrets": [],
+          "timeoutMinutes": 15,
+          "url": "https://app.example.com/health",
+          "valuesFiles": [
+            "charts/app/values-prod.yaml"
+          ],
+          "waitFor": []
+        }
+      },
+      {
+        "id": "commands",
+        "type": "guardian.command",
+        "position": {
+          "x": 1590,
+          "y": 230
+        },
+        "config": {
+          "extraDeny": []
+        }
+      },
+      {
+        "id": "verify",
+        "type": "deploy.verify",
+        "position": {
+          "x": 1900,
+          "y": 40
+        },
+        "config": {
+          "expectStatus": 200,
+          "intervalSeconds": 10,
+          "rollback": true,
+          "timeoutMinutes": 10,
+          "urls": []
+        }
+      },
+      {
+        "id": "prod-hosts",
+        "type": "guardian.network",
+        "label": "Production host",
+        "position": {
+          "x": 1900,
+          "y": 230
+        },
+        "config": {
+          "allowHosts": [
+            "app.example.com"
+          ]
+        }
+      },
+      {
+        "id": "evidence-after",
+        "type": "output.evidencePack",
+        "label": "Evidence of the deploy",
+        "position": {
+          "x": 2210,
+          "y": 40
+        },
+        "config": {
+          "includeLogs": true,
+          "secrets": []
+        }
+      },
+      {
+        "id": "close",
+        "type": "output.changeUpdate",
+        "label": "Change: successful",
+        "position": {
+          "x": 2520,
+          "y": 40
+        },
+        "config": {
+          "failureCode": "unsuccessful",
+          "secrets": [],
+          "site": "https://example.service-now.com",
+          "successCode": "successful",
+          "to": "review"
+        }
+      },
+      {
+        "id": "oops",
+        "type": "control.onError",
+        "label": "Something failed",
+        "position": {
+          "x": 2210,
+          "y": 230
+        },
+        "config": {}
+      },
+      {
+        "id": "close-failed",
+        "type": "output.changeUpdate",
+        "label": "Change: unsuccessful",
+        "position": {
+          "x": 2520,
+          "y": 230
+        },
+        "config": {
+          "failureCode": "unsuccessful",
+          "secrets": [],
+          "site": "https://example.service-now.com",
+          "successCode": "successful",
+          "to": "review"
+        }
+      },
+      {
+        "id": "tell",
+        "type": "output.notify",
+        "label": "Tell the team",
+        "position": {
+          "x": 2520,
+          "y": 420
+        },
+        "config": {
+          "channel": "teams",
+          "message": "The production deployment stopped: see the run.",
+          "recipients": []
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "start.event",
+        "to": "freeze.in"
+      },
+      {
+        "from": "freeze.passed",
+        "to": "evidence-before.in"
+      },
+      {
+        "from": "evidence-before.file",
+        "to": "change.in"
+      },
+      {
+        "from": "change.change",
+        "to": "go.in"
+      },
+      {
+        "from": "go.approved",
+        "to": "deploy.in"
+      },
+      {
+        "from": "commands.attach",
+        "to": "deploy.guards"
+      },
+      {
+        "from": "deploy.deployment",
+        "to": "verify.in"
+      },
+      {
+        "from": "prod-hosts.attach",
+        "to": "verify.guards"
+      },
+      {
+        "from": "verify.report",
+        "to": "evidence-after.in"
+      },
+      {
+        "from": "evidence-after.file",
+        "to": "close.in"
+      },
+      {
+        "from": "change.change",
+        "to": "oops.watch"
+      },
+      {
+        "from": "go.approved",
+        "to": "oops.watch"
+      },
+      {
+        "from": "deploy.deployment",
+        "to": "oops.watch"
+      },
+      {
+        "from": "verify.report",
+        "to": "oops.watch"
+      },
+      {
+        "from": "oops.failure",
+        "to": "close-failed.in"
+      },
+      {
+        "from": "oops.failure",
+        "to": "tell.in"
+      }
+    ]
+  },
+  "prompts": {},
+  "checksum": "sha256:f8143dd993f9f8218a219d2fa7e7c428585c2f62f6f21e87f8f35b6e47a24b27"
+}

@@ -1,0 +1,208 @@
+{
+  "schema": "atxicode.flow-package/v1",
+  "exportedAt": "2026-12-19T16:23:02.076Z",
+  "generator": {
+    "app": "ATX Arxion",
+    "version": "1.3.0"
+  },
+  "meta": {
+    "author": "ATX Arxion team",
+    "summary": "Maven build and unit tests, then Playwright against the running app (started on a free port and stopped afterwards). Tells the team when anything fails. No AI needed; needs a JDK.",
+    "category": "Java",
+    "tags": [
+      "playwright",
+      "e2e"
+    ],
+    "version": "1.3.0",
+    "minAppVersion": "1.3.0",
+    "homepage": "https://atxinstitute.com/atx-code/templates/"
+  },
+  "flow": {
+    "schema": "atxicode.flow/v1",
+    "id": "java-e2e",
+    "name": "Java: build and end-to-end test",
+    "description": "Builds the app with the Maven Wrapper, runs the unit tests, starts the jar and runs the end-to-end tests.",
+    "triggers": [
+      {
+        "type": "manual"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "start",
+        "type": "trigger.manual",
+        "position": {
+          "x": 40,
+          "y": 40
+        },
+        "config": {}
+      },
+      {
+        "id": "build",
+        "type": "tool.build",
+        "label": "Build (Maven)",
+        "position": {
+          "x": 350,
+          "y": 40
+        },
+        "config": {
+          "command": "./mvnw -B -q -DskipTests package",
+          "installFirst": true,
+          "modules": [],
+          "sarif": [],
+          "secrets": [],
+          "timeoutMinutes": 360,
+          "toolchain": "auto"
+        }
+      },
+      {
+        "id": "unit",
+        "type": "tool.test",
+        "label": "Unit tests (JUnit)",
+        "position": {
+          "x": 660,
+          "y": 40
+        },
+        "config": {
+          "command": "./mvnw -B -q test",
+          "coverage": [],
+          "installFirst": true,
+          "junit": [],
+          "modules": [],
+          "secrets": [],
+          "timeoutMinutes": 360,
+          "toolchain": "auto"
+        }
+      },
+      {
+        "id": "e2e",
+        "type": "tool.playwright",
+        "label": "End-to-end (Playwright)",
+        "position": {
+          "x": 970,
+          "y": 40
+        },
+        "config": {
+          "baseUrl": "http://127.0.0.1:{port}/",
+          "browser": "chromium",
+          "directory": "e2e",
+          "install": true,
+          "script": "tests",
+          "secrets": [],
+          "startCommand": "java -jar target/app.jar {port}",
+          "startTimeoutSeconds": 120,
+          "timeoutMinutes": 360
+        }
+      },
+      {
+        "id": "commands",
+        "type": "guardian.command",
+        "position": {
+          "x": 350,
+          "y": 230
+        },
+        "config": {
+          "extraDeny": []
+        }
+      },
+      {
+        "id": "network",
+        "type": "guardian.network",
+        "label": "Network: local app only",
+        "position": {
+          "x": 970,
+          "y": 230
+        },
+        "config": {
+          "allowHosts": []
+        }
+      },
+      {
+        "id": "green",
+        "type": "control.condition",
+        "label": "All green?",
+        "position": {
+          "x": 1280,
+          "y": 40
+        },
+        "config": {
+          "expression": "tests.passed"
+        }
+      },
+      {
+        "id": "report",
+        "type": "output.report",
+        "label": "Test report",
+        "position": {
+          "x": 1590,
+          "y": 40
+        },
+        "config": {
+          "format": "markdown"
+        }
+      },
+      {
+        "id": "alert",
+        "type": "output.notify",
+        "label": "Tell the team",
+        "position": {
+          "x": 1590,
+          "y": 230
+        },
+        "config": {
+          "channel": "teams",
+          "message": "The Java build or its tests failed.",
+          "recipients": []
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "start.event",
+        "to": "build.in"
+      },
+      {
+        "from": "build.findings",
+        "to": "unit.in"
+      },
+      {
+        "from": "unit.report",
+        "to": "e2e.in"
+      },
+      {
+        "from": "unit.report",
+        "to": "green.in"
+      },
+      {
+        "from": "e2e.report",
+        "to": "green.in"
+      },
+      {
+        "from": "green.true",
+        "to": "report.in"
+      },
+      {
+        "from": "green.false",
+        "to": "alert.in"
+      },
+      {
+        "from": "commands.attach",
+        "to": "build.guards"
+      },
+      {
+        "from": "commands.attach",
+        "to": "unit.guards"
+      },
+      {
+        "from": "commands.attach",
+        "to": "e2e.guards"
+      },
+      {
+        "from": "network.attach",
+        "to": "e2e.guards"
+      }
+    ]
+  },
+  "prompts": {},
+  "checksum": "sha256:9e9bf5044fcf7d378a6eb5cd5e19806b2f31ab085471b48f248162a3851b0d77"
+}

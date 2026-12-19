@@ -1,0 +1,43 @@
+{
+  "schema": "atxicode.flow-package/v1",
+  "exportedAt": "2026-12-19T16:23:02.076Z",
+  "generator": {
+    "app": "ATX Arxion",
+    "version": "1.3.0"
+  },
+  "meta": {
+    "author": "ATX Arxion team",
+    "summary": "A manual trigger to start from.",
+    "category": "Basics",
+    "tags": [
+      "starter"
+    ],
+    "version": "1.3.0",
+    "minAppVersion": "1.3.0",
+    "homepage": "https://atxinstitute.com/atx-code/templates/"
+  },
+  "flow": {
+    "schema": "atxicode.flow/v1",
+    "id": "blank",
+    "name": "Blank flow",
+    "triggers": [
+      {
+        "type": "manual"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "start",
+        "type": "trigger.manual",
+        "position": {
+          "x": 40,
+          "y": 40
+        },
+        "config": {}
+      }
+    ],
+    "edges": []
+  },
+  "prompts": {},
+  "checksum": "sha256:d4316d98e3b8489cf85e0b0a71e43144102ae08b56ee8ff2e29c248ac6e8457d"
+}

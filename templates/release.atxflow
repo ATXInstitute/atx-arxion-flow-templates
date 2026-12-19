@@ -1,0 +1,270 @@
+{
+  "schema": "atxicode.flow-package/v1",
+  "exportedAt": "2026-12-19T16:23:02.076Z",
+  "generator": {
+    "app": "ATX Arxion",
+    "version": "1.3.0"
+  },
+  "meta": {
+    "author": "ATX Arxion team",
+    "summary": "Release the default branch: tests must be green, the next version and release notes come from the commits since the last tag, the SBOM and the licence report are made, a release manager approves, and the release is tagged (a GitHub release or an Azure Repos tag). An evidence pack keeps everything for audits.",
+    "category": "Release",
+    "version": "1.3.0",
+    "minAppVersion": "1.3.0",
+    "homepage": "https://atxinstitute.com/atx-code/templates/"
+  },
+  "flow": {
+    "schema": "atxicode.flow/v1",
+    "id": "release",
+    "name": "Release",
+    "description": "Green tests, version from commits, approval, tag, evidence.",
+    "triggers": [
+      {
+        "type": "manual"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "start",
+        "type": "trigger.manual",
+        "position": {
+          "x": 40,
+          "y": 40
+        },
+        "config": {}
+      },
+      {
+        "id": "tests",
+        "type": "tool.test",
+        "label": "Tests (every module)",
+        "position": {
+          "x": 350,
+          "y": 40
+        },
+        "config": {
+          "command": "auto",
+          "coverage": [],
+          "installFirst": true,
+          "junit": [],
+          "modules": [],
+          "secrets": [],
+          "timeoutMinutes": 360,
+          "toolchain": "auto"
+        }
+      },
+      {
+        "id": "commands",
+        "type": "guardian.command",
+        "position": {
+          "x": 350,
+          "y": 230
+        },
+        "config": {
+          "extraDeny": []
+        }
+      },
+      {
+        "id": "green",
+        "type": "gate.quality",
+        "label": "Tests green?",
+        "position": {
+          "x": 660,
+          "y": 40
+        },
+        "config": {
+          "noFewerTests": true,
+          "noNewFindings": true,
+          "requireTestsGreen": true
+        }
+      },
+      {
+        "id": "version",
+        "type": "tool.version",
+        "label": "Next version & notes",
+        "position": {
+          "x": 970,
+          "y": 40
+        },
+        "config": {
+          "changelog": "CHANGELOG.md",
+          "includeAll": false,
+          "initialVersion": "0.1.0",
+          "tagPrefix": "v",
+          "writeFiles": false
+        }
+      },
+      {
+        "id": "sbom",
+        "type": "security.sbom",
+        "position": {
+          "x": 1280,
+          "y": 40
+        },
+        "config": {
+          "failWhenEmpty": true
+        }
+      },
+      {
+        "id": "licenses",
+        "type": "security.licenses",
+        "position": {
+          "x": 1280,
+          "y": 230
+        },
+        "config": {
+          "allow": [
+            "MIT",
+            "Apache-2.0",
+            "BSD-2-Clause",
+            "BSD-3-Clause",
+            "ISC",
+            "0BSD",
+            "Unlicense",
+            "CC0-1.0",
+            "Python-2.0",
+            "Zlib",
+            "BlueOak-1.0.0"
+          ],
+          "deny": [
+            "AGPL-*",
+            "GPL-*",
+            "SSPL-*",
+            "BUSL-*",
+            "Commons-Clause"
+          ],
+          "unknown": "low"
+        }
+      },
+      {
+        "id": "ok",
+        "type": "gate.approval",
+        "label": "Release manager approves",
+        "position": {
+          "x": 1590,
+          "y": 40
+        },
+        "config": {
+          "approvers": [
+            "release-managers"
+          ],
+          "onTimeout": "reject",
+          "stage": "other",
+          "timeoutHours": 24
+        }
+      },
+      {
+        "id": "release",
+        "type": "output.release",
+        "position": {
+          "x": 1900,
+          "y": 40
+        },
+        "config": {
+          "draft": false,
+          "name": "{tag}",
+          "prerelease": "auto"
+        }
+      },
+      {
+        "id": "evidence",
+        "type": "output.evidencePack",
+        "position": {
+          "x": 2210,
+          "y": 40
+        },
+        "config": {
+          "includeLogs": true,
+          "secrets": []
+        }
+      },
+      {
+        "id": "oops",
+        "type": "control.onError",
+        "label": "Release stopped",
+        "position": {
+          "x": 2210,
+          "y": 230
+        },
+        "config": {}
+      },
+      {
+        "id": "tell",
+        "type": "output.notify",
+        "label": "Tell the team",
+        "position": {
+          "x": 2520,
+          "y": 40
+        },
+        "config": {
+          "channel": "teams",
+          "message": "The release stopped: see the run.",
+          "recipients": []
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "start.event",
+        "to": "tests.in"
+      },
+      {
+        "from": "commands.attach",
+        "to": "tests.guards"
+      },
+      {
+        "from": "tests.report",
+        "to": "green.in"
+      },
+      {
+        "from": "green.passed",
+        "to": "version.in"
+      },
+      {
+        "from": "version.version",
+        "to": "sbom.in"
+      },
+      {
+        "from": "version.version",
+        "to": "licenses.in"
+      },
+      {
+        "from": "sbom.file",
+        "to": "ok.in"
+      },
+      {
+        "from": "licenses.findings",
+        "to": "ok.in"
+      },
+      {
+        "from": "ok.approved",
+        "to": "release.in"
+      },
+      {
+        "from": "release.release",
+        "to": "evidence.in"
+      },
+      {
+        "from": "green.passed",
+        "to": "oops.watch"
+      },
+      {
+        "from": "version.version",
+        "to": "oops.watch"
+      },
+      {
+        "from": "ok.approved",
+        "to": "oops.watch"
+      },
+      {
+        "from": "release.release",
+        "to": "oops.watch"
+      },
+      {
+        "from": "oops.failure",
+        "to": "tell.in"
+      }
+    ]
+  },
+  "prompts": {},
+  "checksum": "sha256:830a11be02aeff6a2d39677436c6833e205f64e805bf3a0dd58adda9872a16dd"
+}

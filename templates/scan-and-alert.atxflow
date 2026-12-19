@@ -1,0 +1,123 @@
+{
+  "schema": "atxicode.flow-package/v1",
+  "exportedAt": "2026-12-19T16:23:02.076Z",
+  "generator": {
+    "app": "ATX Arxion",
+    "version": "1.3.0"
+  },
+  "meta": {
+    "author": "ATX Arxion team",
+    "summary": "Every night: the built-in secret scan; if anything is found, tell the team in Teams, otherwise write an all-clear report. Add Static analysis (Semgrep) or Dependency audit next to it. No AI needed.",
+    "category": "Security",
+    "tags": [
+      "secrets",
+      "schedule",
+      "teams",
+      "no-ai"
+    ],
+    "version": "1.3.0",
+    "minAppVersion": "1.3.0",
+    "homepage": "https://atxinstitute.com/atx-code/templates/"
+  },
+  "flow": {
+    "schema": "atxicode.flow/v1",
+    "id": "scan-and-alert",
+    "name": "Scan and alert",
+    "description": "Scans the default branch nightly and alerts the team only when something is found.",
+    "triggers": [
+      {
+        "type": "schedule",
+        "cron": "0 2 * * *",
+        "tz": "Europe/Warsaw"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "nightly",
+        "type": "trigger.schedule",
+        "position": {
+          "x": 40,
+          "y": 40
+        },
+        "config": {
+          "advisoryEngine": "osv",
+          "catchUp": true,
+          "cron": "0 2 * * *",
+          "runWhen": "always",
+          "tz": "Europe/Warsaw"
+        }
+      },
+      {
+        "id": "secrets",
+        "type": "security.secrets",
+        "position": {
+          "x": 350,
+          "y": 40
+        },
+        "config": {
+          "engine": "builtin",
+          "minSeverity": "medium",
+          "scope": "all"
+        }
+      },
+      {
+        "id": "clean",
+        "type": "control.condition",
+        "label": "Nothing found?",
+        "position": {
+          "x": 660,
+          "y": 40
+        },
+        "config": {
+          "expression": "findings.count == 0"
+        }
+      },
+      {
+        "id": "allclear",
+        "type": "output.report",
+        "label": "All-clear report",
+        "position": {
+          "x": 970,
+          "y": 40
+        },
+        "config": {
+          "format": "markdown"
+        }
+      },
+      {
+        "id": "alert",
+        "type": "output.notify",
+        "label": "Alert the team",
+        "position": {
+          "x": 970,
+          "y": 230
+        },
+        "config": {
+          "channel": "teams",
+          "message": "The nightly scan found issues.",
+          "recipients": []
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "nightly.event",
+        "to": "secrets.in"
+      },
+      {
+        "from": "secrets.findings",
+        "to": "clean.in"
+      },
+      {
+        "from": "clean.true",
+        "to": "allclear.in"
+      },
+      {
+        "from": "clean.false",
+        "to": "alert.in"
+      }
+    ]
+  },
+  "prompts": {},
+  "checksum": "sha256:5d79d4263ed51a8167bb664ab2d1efc1891957506b26c19c1c898698c4007e24"
+}

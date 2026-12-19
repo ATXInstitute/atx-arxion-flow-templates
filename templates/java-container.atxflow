@@ -1,0 +1,233 @@
+{
+  "schema": "atxicode.flow-package/v1",
+  "exportedAt": "2026-12-19T16:23:02.076Z",
+  "generator": {
+    "app": "ATX Arxion",
+    "version": "1.3.0"
+  },
+  "meta": {
+    "author": "ATX Arxion team",
+    "summary": "The Maven build and unit tests run in a throw-away Maven container (Docker or Podman): no JDK on the machine, nothing but the worktree and the package cache mounted. Playwright then tests the built jar. Needs a container engine.",
+    "category": "Java",
+    "tags": [
+      "containers",
+      "e2e"
+    ],
+    "version": "1.3.0",
+    "minAppVersion": "1.3.0",
+    "homepage": "https://atxinstitute.com/atx-code/templates/"
+  },
+  "flow": {
+    "schema": "atxicode.flow/v1",
+    "id": "java-container",
+    "name": "Java in containers: build, test, end-to-end",
+    "description": "Builds and unit-tests in a Maven container, then runs the end-to-end tests against the jar.",
+    "triggers": [
+      {
+        "type": "manual"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "start",
+        "type": "trigger.manual",
+        "position": {
+          "x": 40,
+          "y": 40
+        },
+        "config": {}
+      },
+      {
+        "id": "build",
+        "type": "tool.build",
+        "label": "Build (in container)",
+        "position": {
+          "x": 350,
+          "y": 40
+        },
+        "config": {
+          "command": "./mvnw -B -q -DskipTests package",
+          "installFirst": true,
+          "modules": [],
+          "sarif": [],
+          "secrets": [],
+          "timeoutMinutes": 360,
+          "toolchain": "auto"
+        }
+      },
+      {
+        "id": "unit",
+        "type": "tool.test",
+        "label": "Unit tests (in container)",
+        "position": {
+          "x": 660,
+          "y": 40
+        },
+        "config": {
+          "command": "./mvnw -B -q test",
+          "coverage": [],
+          "installFirst": true,
+          "junit": [],
+          "modules": [],
+          "secrets": [],
+          "timeoutMinutes": 360,
+          "toolchain": "auto"
+        }
+      },
+      {
+        "id": "e2e",
+        "type": "tool.playwright",
+        "label": "End-to-end (Playwright)",
+        "position": {
+          "x": 970,
+          "y": 40
+        },
+        "config": {
+          "baseUrl": "http://127.0.0.1:{port}/",
+          "browser": "chromium",
+          "directory": "e2e",
+          "install": true,
+          "script": "tests",
+          "secrets": [],
+          "startCommand": "java -jar target/app.jar {port}",
+          "startTimeoutSeconds": 120,
+          "timeoutMinutes": 360
+        }
+      },
+      {
+        "id": "box",
+        "type": "guardian.sandbox",
+        "label": "Maven container",
+        "position": {
+          "x": 350,
+          "y": 230
+        },
+        "config": {
+          "allowHosts": [],
+          "caches": true,
+          "cpus": 2,
+          "image": "docker.io/library/maven:3.9-eclipse-temurin-21",
+          "memoryMb": 4096,
+          "network": "egress"
+        }
+      },
+      {
+        "id": "commands",
+        "type": "guardian.command",
+        "position": {
+          "x": 350,
+          "y": 340
+        },
+        "config": {
+          "extraDeny": []
+        }
+      },
+      {
+        "id": "network",
+        "type": "guardian.network",
+        "label": "Network: local app only",
+        "position": {
+          "x": 970,
+          "y": 230
+        },
+        "config": {
+          "allowHosts": []
+        }
+      },
+      {
+        "id": "green",
+        "type": "control.condition",
+        "label": "All green?",
+        "position": {
+          "x": 1280,
+          "y": 40
+        },
+        "config": {
+          "expression": "tests.passed"
+        }
+      },
+      {
+        "id": "report",
+        "type": "output.report",
+        "label": "Test report",
+        "position": {
+          "x": 1590,
+          "y": 40
+        },
+        "config": {
+          "format": "markdown"
+        }
+      },
+      {
+        "id": "alert",
+        "type": "output.notify",
+        "label": "Tell the team",
+        "position": {
+          "x": 1590,
+          "y": 230
+        },
+        "config": {
+          "channel": "teams",
+          "message": "The Java build or its tests failed.",
+          "recipients": []
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "start.event",
+        "to": "build.in"
+      },
+      {
+        "from": "build.findings",
+        "to": "unit.in"
+      },
+      {
+        "from": "unit.report",
+        "to": "e2e.in"
+      },
+      {
+        "from": "unit.report",
+        "to": "green.in"
+      },
+      {
+        "from": "e2e.report",
+        "to": "green.in"
+      },
+      {
+        "from": "green.true",
+        "to": "report.in"
+      },
+      {
+        "from": "green.false",
+        "to": "alert.in"
+      },
+      {
+        "from": "box.attach",
+        "to": "build.guards"
+      },
+      {
+        "from": "box.attach",
+        "to": "unit.guards"
+      },
+      {
+        "from": "commands.attach",
+        "to": "build.guards"
+      },
+      {
+        "from": "commands.attach",
+        "to": "unit.guards"
+      },
+      {
+        "from": "commands.attach",
+        "to": "e2e.guards"
+      },
+      {
+        "from": "network.attach",
+        "to": "e2e.guards"
+      }
+    ]
+  },
+  "prompts": {},
+  "checksum": "sha256:db69d13a7658cbabae9fea6cfc1db65aefa7dcae4260976b6d1fadfab10cb332"
+}

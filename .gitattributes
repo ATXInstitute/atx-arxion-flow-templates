@@ -1,0 +1,2 @@
+*.atxflow text eol=lf linguist-language=JSON
+*.json text eol=lf
