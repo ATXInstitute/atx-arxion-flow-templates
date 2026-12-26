@@ -1,0 +1,139 @@
+{
+  "schema": "atxicode.flow-package/v1",
+  "exportedAt": "2026-12-25T17:44:29.119Z",
+  "generator": {
+    "app": "ATX Arxion",
+    "version": "1.4.0"
+  },
+  "meta": {
+    "author": "ATX Arxion team",
+    "summary": "For every pull request that changes SQL files: builds a throw-away PostgreSQL database with the proposed migrations and tries, as test users of two customers, to reach each other’s rows. When one gets through, the run fails and a comment on the pull request says where. No AI needed. Needs .atxicode/access.json and Docker or Podman.",
+    "category": "Security",
+    "tags": [
+      "database",
+      "row-level-security",
+      "pull-request",
+      "no-ai"
+    ],
+    "version": "1.4.0",
+    "minAppVersion": "1.4.0",
+    "homepage": "https://atxinstitute.com/atx-code/templates/"
+  },
+  "flow": {
+    "schema": "atxicode.flow/v1",
+    "id": "access-check-pr",
+    "name": "Access check on pull requests",
+    "description": "A pull request that opens one customer’s data to another does not pass.",
+    "triggers": [
+      {
+        "type": "git",
+        "events": [
+          "pull_request.opened",
+          "pull_request.synchronize"
+        ],
+        "branches": [
+          "main"
+        ],
+        "paths": [
+          "**/*.sql",
+          ".atxicode/access.json"
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "id": "pr-event",
+        "type": "trigger.git",
+        "position": {
+          "x": 40,
+          "y": 40
+        },
+        "config": {
+          "branches": [
+            "main"
+          ],
+          "command": "fix",
+          "events": [
+            "pull_request.opened",
+            "pull_request.synchronize"
+          ],
+          "paths": [
+            "**/*.sql",
+            ".atxicode/access.json"
+          ]
+        }
+      },
+      {
+        "id": "check",
+        "type": "security.access",
+        "label": "Can customers reach each other’s data?",
+        "position": {
+          "x": 350,
+          "y": 40
+        },
+        "config": {
+          "failOnUndecided": false,
+          "image": "postgres:17-alpine",
+          "minSeverity": "high",
+          "timeoutMinutes": 15
+        }
+      },
+      {
+        "id": "gate",
+        "type": "gate.quality",
+        "label": "Nothing open?",
+        "position": {
+          "x": 660,
+          "y": 40
+        },
+        "config": {
+          "noFewerTests": false,
+          "noNewFindings": true,
+          "requireTestsGreen": false
+        }
+      },
+      {
+        "id": "open",
+        "type": "control.onError",
+        "label": "Something is open",
+        "position": {
+          "x": 970,
+          "y": 40
+        },
+        "config": {}
+      },
+      {
+        "id": "comment",
+        "type": "output.comment",
+        "label": "Say what is open",
+        "position": {
+          "x": 1280,
+          "y": 40
+        },
+        "config": {
+          "target": "pullRequest"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "pr-event.event",
+        "to": "check.in"
+      },
+      {
+        "from": "check.findings",
+        "to": "gate.in"
+      },
+      {
+        "from": "gate.passed",
+        "to": "open.watch"
+      },
+      {
+        "from": "open.failure",
+        "to": "comment.report"
+      }
+    ]
+  },
+  "prompts": {},
+  "checksum": "sha256:ff6dd95e209a1363f39aa071006926cb58629686ede50fc26d82d75f6eff6955"
+}

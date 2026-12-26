@@ -644,6 +644,66 @@
       "updatedAt": "2026-12-19T16:23:02.076Z",
       "blocks": 6,
       "needsSetup": false
+    },
+    {
+      "id": "access-hardening-loop",
+      "name": "Access hardening loop",
+      "summary": "Every weekday night: builds a throw-away PostgreSQL database from the migrations and tries, as test users of two customers, to reach each other’s rows. Every high or critical way through is fixed on its own with a new migration; the same test decides whether the fix is kept. A person approves the migrations, then a pull request opens, and what could not be fixed becomes a ticket. Needs .atxicode/access.json and Docker or Podman.",
+      "category": "Security",
+      "tags": [
+        "database",
+        "row-level-security",
+        "fix-loop",
+        "agent"
+      ],
+      "version": "1.4.0",
+      "minAppVersion": "1.4.0",
+      "author": "ATX Arxion team",
+      "url": "access-hardening-loop.atxflow",
+      "sha256": "sha256:c6d2a52cb1b038e933f1aa0a6f3154e43befd924c7f69434f5d65bda4df0c8e5",
+      "updatedAt": "2026-12-25T17:44:29.119Z",
+      "blocks": 17,
+      "needsSetup": false
+    },
+    {
+      "id": "access-check-pr",
+      "name": "Access check on pull requests",
+      "summary": "For every pull request that changes SQL files: builds a throw-away PostgreSQL database with the proposed migrations and tries, as test users of two customers, to reach each other’s rows. When one gets through, the run fails and a comment on the pull request says where. No AI needed. Needs .atxicode/access.json and Docker or Podman.",
+      "category": "Security",
+      "tags": [
+        "database",
+        "row-level-security",
+        "pull-request",
+        "no-ai"
+      ],
+      "version": "1.4.0",
+      "minAppVersion": "1.4.0",
+      "author": "ATX Arxion team",
+      "url": "access-check-pr.atxflow",
+      "sha256": "sha256:13f2117e5d6e0c2e2f633eefd6e66aefa81c281e73bbf72d8455133cdb339ce2",
+      "updatedAt": "2026-12-25T17:44:29.119Z",
+      "blocks": 5,
+      "needsSetup": false
+    },
+    {
+      "id": "access-rules-watch",
+      "name": "Access rules watch",
+      "summary": "Every night: compares the access rules of a running PostgreSQL database (row level security, policies, rights, roles, functions that skip the policies) with the approved copy in the repository. When something changed, the team gets a message, and after a person approves the change a pull request updates the approved copy. The first run proposes the first copy. Reads no table data. No AI needed. Set the database connection.",
+      "category": "Security",
+      "tags": [
+        "database",
+        "row-level-security",
+        "schedule",
+        "no-ai"
+      ],
+      "version": "1.4.0",
+      "minAppVersion": "1.4.0",
+      "author": "ATX Arxion team",
+      "url": "access-rules-watch.atxflow",
+      "sha256": "sha256:e3895db8927ef15cdacd066170f00666dd1dd52d92a98b57f16d9eb383468b1c",
+      "updatedAt": "2026-12-25T17:44:29.119Z",
+      "blocks": 6,
+      "needsSetup": false
     }
   ]
 }

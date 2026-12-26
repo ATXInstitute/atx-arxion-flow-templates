@@ -1,0 +1,157 @@
+{
+  "schema": "atxicode.flow-package/v1",
+  "exportedAt": "2026-12-25T17:44:29.119Z",
+  "generator": {
+    "app": "ATX Arxion",
+    "version": "1.4.0"
+  },
+  "meta": {
+    "author": "ATX Arxion team",
+    "summary": "Every night: compares the access rules of a running PostgreSQL database (row level security, policies, rights, roles, functions that skip the policies) with the approved copy in the repository. When something changed, the team gets a message, and after a person approves the change a pull request updates the approved copy. The first run proposes the first copy. Reads no table data. No AI needed. Set the database connection.",
+    "category": "Security",
+    "tags": [
+      "database",
+      "row-level-security",
+      "schedule",
+      "no-ai"
+    ],
+    "version": "1.4.0",
+    "minAppVersion": "1.4.0",
+    "homepage": "https://atxinstitute.com/atx-code/templates/"
+  },
+  "flow": {
+    "schema": "atxicode.flow/v1",
+    "id": "access-rules-watch",
+    "name": "Access rules watch",
+    "description": "Tells the team when somebody changes who may see what.",
+    "triggers": [
+      {
+        "type": "schedule",
+        "cron": "30 2 * * *",
+        "tz": "Europe/Warsaw"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "nightly",
+        "type": "trigger.schedule",
+        "position": {
+          "x": 40,
+          "y": 40
+        },
+        "config": {
+          "advisoryEngine": "osv",
+          "catchUp": true,
+          "cron": "30 2 * * *",
+          "runWhen": "always",
+          "tz": "Europe/Warsaw"
+        }
+      },
+      {
+        "id": "compare",
+        "type": "security.accessRules",
+        "label": "Compare with the approved copy",
+        "position": {
+          "x": 350,
+          "y": 40
+        },
+        "config": {
+          "connection": "production",
+          "minSeverity": "low",
+          "proposeBaseline": true,
+          "schemas": [
+            "public"
+          ],
+          "timeoutMinutes": 10
+        }
+      },
+      {
+        "id": "changed",
+        "type": "control.condition",
+        "label": "Anything changed?",
+        "position": {
+          "x": 660,
+          "y": 40
+        },
+        "config": {
+          "expression": "compare.findings.changed == true"
+        }
+      },
+      {
+        "id": "tell",
+        "type": "output.notify",
+        "label": "Tell the team",
+        "position": {
+          "x": 970,
+          "y": 40
+        },
+        "config": {
+          "channel": "teams",
+          "message": "The access rules of the database changed. Open the run to see what, and approve or undo it.",
+          "recipients": []
+        }
+      },
+      {
+        "id": "approval",
+        "type": "gate.approval",
+        "label": "Is the change right?",
+        "position": {
+          "x": 970,
+          "y": 230
+        },
+        "config": {
+          "approvers": [
+            "role:admin",
+            "role:approver"
+          ],
+          "onTimeout": "reject",
+          "stage": "diff",
+          "timeoutHours": 24
+        }
+      },
+      {
+        "id": "pr",
+        "type": "output.pullRequest",
+        "label": "Update the approved copy",
+        "position": {
+          "x": 1280,
+          "y": 40
+        },
+        "config": {
+          "branch": "atxicode/access-rules-{date}",
+          "draft": true,
+          "labels": [
+            "atxicode",
+            "security",
+            "access"
+          ],
+          "reviewers": []
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "nightly.event",
+        "to": "compare.in"
+      },
+      {
+        "from": "compare.findings",
+        "to": "changed.in"
+      },
+      {
+        "from": "changed.true",
+        "to": "tell.in"
+      },
+      {
+        "from": "changed.true",
+        "to": "approval.in"
+      },
+      {
+        "from": "approval.approved",
+        "to": "pr.changes"
+      }
+    ]
+  },
+  "prompts": {},
+  "checksum": "sha256:5a3932e1f696999994b8636f6aecf9dcf6846a17fda7c26c036dceee5021baf6"
+}

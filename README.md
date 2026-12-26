@@ -24,7 +24,7 @@ The same templates are also offered inside the app under **Import flow > Templat
 
 ## Templates
 
-These files are built from ATX Arxion **1.3.0** (`minAppVersion` 1.3.0). An older version shows "Needs 1.3.0" and does not import them.
+Most of these files need ATX Arxion **1.3.0** or later. The three templates under *Database access* need **1.4.0**: their blocks are new in that version. An older app names the version a template needs and does not import it.
 
 ### Security: CVE remediation, SAST, secrets and DAST
 
@@ -36,6 +36,16 @@ These files are built from ATX Arxion **1.3.0** (`minAppVersion` 1.3.0). An olde
 | [Security triage](templates/security-triage.atxflow) | Weekly: scans, marks exploited CVEs, and a read-only agent judges each finding from the code. Confident false positives (never critical, never exploited) become proposed suppressions in .atxicode/security.json, with a reason and an expiry - in effect only once a person approves and merges. |
 | [Semgrep: fix findings automatically](templates/semgrep-autofix.atxflow) | Nightly Semgrep scan, then the findings are fixed one by one, worst first: rules that bring their own fix are applied without an agent, the rest goes to an agent. Each fix is proven by the tests and a Semgrep re-scan of what changed, committed on its own, or rolled back and retried. Your approval of the diff, then a pull request; a ticket for what stays open. |
 | [Web security check](templates/web-scan.atxflow) | Every night: passive security checks of a running site (headers, cookies, CORS, TLS, exposed files); alert the team on high findings, otherwise an all-clear report. Sites other than localhost must be verified in Settings > Scan targets. |
+
+### Database access: PostgreSQL row level security
+
+| Template | What it does |
+|---|---|
+| [Access hardening loop](templates/access-hardening-loop.atxflow) | Every weekday night: builds a throw-away PostgreSQL database from the migrations and tries, as test users of two customers, to reach each other’s rows. Every high or critical way through is fixed on its own with a new migration; the same test decides whether the fix is kept. A person approves the migrations, then a pull request opens, and what could not be fixed becomes a ticket. Needs .atxicode/access.json and Docker or Podman. |
+| [Access check on pull requests](templates/access-check-pr.atxflow) | For every pull request that changes SQL files: builds a throw-away PostgreSQL database with the proposed migrations and tries, as test users of two customers, to reach each other’s rows. When one gets through, the run fails and a comment on the pull request says where. No AI needed. Needs .atxicode/access.json and Docker or Podman. |
+| [Access rules watch](templates/access-rules-watch.atxflow) | Every night: compares the access rules of a running PostgreSQL database (row level security, policies, rights, roles, functions that skip the policies) with the approved copy in the repository. When something changed, the team gets a message, and after a person approves the change a pull request updates the approved copy. The first run proposes the first copy. Reads no table data. No AI needed. Set the database connection. |
+
+Set them up with the [handbook chapter on database access checks](https://atxinstitute.com/products/atx-arxion/handbook/database-access-checks). The first two need Docker or Podman on the server.
 
 ### Code review
 
@@ -127,6 +137,8 @@ These files are built from ATX Arxion **1.3.0** (`minAppVersion` 1.3.0). An olde
 
 ## Related guides
 
+- [Test PostgreSQL row level security with two customers](https://atxinstitute.com/products/atx-arxion/postgresql-row-level-security-testing)
+- [Stop AI agents from disabling row level security](https://atxinstitute.com/products/atx-arxion/stop-ai-agents-disabling-row-level-security)
 - [Stop AI coding agents from adding nosemgrep or deleting tests](https://atxinstitute.com/products/atx-arxion/stop-ai-coding-agents-cheating)
 - [Nightly CVE scan and fix](https://atxinstitute.com/products/atx-arxion/use-cases/nightly-cve-scan-and-fix)
 - [Automated dependency upgrades and code migrations](https://atxinstitute.com/products/atx-arxion/automated-dependency-upgrades-and-migrations)
